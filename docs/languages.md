@@ -27,10 +27,11 @@ Where they differ on purpose, it is recorded here and nowhere else.
 
 The JDK calls any failure while it decrypts or reads an encrypted SafeContents "keystore password was incorrect",
 under a MAC or not, and Go does the same for contents that do not unpad or are no SafeContents
-(`testdata/keystores/no-mac-wrong-password-unpads.p12`, `mac-contents-decrypt-to-garbage.p12`). Two cases stay a
-format error in Go: encrypted contents that are empty or not a whole number of cipher blocks, and contents that are a
-SafeContents but hold a bag Go cannot read (a malformed certificate or secret bag, a friendlyName that is not a
-BMPString), which Go reads only after it has decrypted every ContentInfo. A wrong password produces neither.
+(`testdata/keystores/no-mac-wrong-password-unpads.p12`, `mac-contents-decrypt-to-garbage.p12`). These stay a format
+error in Go: an encryption scheme that is malformed or not supported, encrypted contents that are empty or not a
+whole number of cipher blocks, and contents that are a SafeContents but hold a bag Go cannot read (a malformed
+certificate or secret bag, a friendlyName that is not a BMPString), which Go reads only after it has decrypted every
+ContentInfo. A wrong password produces none of them.
 
 ## PKCS#11 tokens and the Windows store
 
