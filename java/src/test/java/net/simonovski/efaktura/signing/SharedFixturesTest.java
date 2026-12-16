@@ -63,6 +63,23 @@ class SharedFixturesTest {
   }
 
   /**
+   * The store has no MAC, and the wrong password {@code another} happens to unpad its encrypted
+   * certificates (one time in 256 for CBC): the JDK still calls that an incorrect password, and so
+   * must the Go reader, which would otherwise call the garbage a malformed store.
+   */
+  @Test
+  void aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectPassword() throws IOException {
+    byte[] store = bytes("no-mac-wrong-password-unpads.p12");
+
+    assertThatThrownBy(() -> Pkcs12KeyStores.load(store, "another".toCharArray()))
+        .isInstanceOf(SigningException.class)
+        .hasMessageEndingWith(": keystore password was incorrect");
+    assertThatThrownBy(() -> Pkcs12KeyStores.load(store, KeyStoreFixture.PASSWORD))
+        .isInstanceOf(SigningException.class)
+        .hasMessage("Expected exactly one private key entry in the PKCS#12 keystore, found 0: []");
+  }
+
+  /**
    * The legacy keystore was exported by OpenSSL with pbeWithSHAAnd3-KeyTripleDES-CBC for the key,
    * pbeWithSHAAnd40BitRC2-CBC for the certificate and a SHA-1 MAC, as older exports are: the JDK
    * reads it, and so must the Go reader.

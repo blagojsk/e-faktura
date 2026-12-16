@@ -363,6 +363,36 @@ func TestGo_aWrongPasswordWithoutAMacIsAnIncorrectPasswordWhenTheCertificatesWil
 	}
 }
 
+func TestGo_aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectPassword(t *testing.T) {
+	data := fixture(t, "no-mac-wrong-password-unpads.p12")
+
+	if _, err := Decode(data, []byte("another")); !errors.Is(err, ErrIncorrectPassword) {
+		t.Fatalf("wrong password: %v", err)
+	}
+	store, err := Decode(data, password)
+	if err != nil {
+		t.Fatalf("right password: %v", err)
+	}
+	if got := store.Aliases(); len(got) != 1 || got[0] != "no-mac-certificate" {
+		t.Fatalf("aliases %v", got)
+	}
+}
+
+// With a MAC the password is known to be right, so contents that decrypt to garbage are a malformed store.
+func TestGo_contentsThatDecryptToGarbageUnderAVerifiedMacAreMalformed(t *testing.T) {
+	right := newPBES2(t, oidAES256CBC, oidHmacWithSHA256, password)
+	garbage := encryptedData{Version: 0, EncryptedContentInfo: encryptedContentInfo{ContentType: oidData,
+		ContentEncryptionAlgorithm: right.alg, EncryptedContent: right.seal([]byte{5})}}
+	data := protectedPfx(t, password, contentInfo{ContentType: oidEncryptedData, Content: ctx0(mm(t, garbage))})
+
+	_, err := Decode(data, password)
+
+	var formatErr *FormatError
+	if !errors.As(err, &formatErr) || !strings.Contains(err.Error(), "SafeContents is malformed") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestGo_theOuterStructureIsCheckedPartByPart(t *testing.T) {
 	good := authSafeOf(t, safeInfo(t))
 	notAnOctetString := contentInfo{ContentType: oidData, Content: ctx0(mm(t, 5))}
