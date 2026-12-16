@@ -280,6 +280,19 @@ func TestPkcs12KeyStores_aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectP
 	}
 }
 
+// With a verified MAC, contents that decrypt to garbage are still, as the JDK says, an incorrect password.
+func TestPkcs12KeyStores_contentsThatDecryptToGarbageUnderAMacAreAnIncorrectPassword(t *testing.T) {
+	store, err := os.ReadFile(keystorePath("mac-contents-decrypt-to-garbage.p12"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = LoadPkcs12(store, fixturePassword())
+	if err == nil || !strings.HasSuffix(err.Error(), ": keystore password was incorrect") {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestGo_aCertificateOnlyEntryIsNotAKeyForTheAliasAddressedMethods(t *testing.T) {
 	path := keystorePath("certificate-only.p12")
 

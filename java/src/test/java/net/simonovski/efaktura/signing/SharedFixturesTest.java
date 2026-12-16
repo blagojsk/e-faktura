@@ -79,6 +79,16 @@ class SharedFixturesTest {
         .hasMessage("Expected exactly one private key entry in the PKCS#12 keystore, found 0: []");
   }
 
+  /** With a verified MAC, contents that decrypt to garbage are still an incorrect password. */
+  @Test
+  void contentsThatDecryptToGarbageUnderAMacAreAnIncorrectPassword() throws IOException {
+    byte[] store = bytes("mac-contents-decrypt-to-garbage.p12");
+
+    assertThatThrownBy(() -> Pkcs12KeyStores.load(store, KeyStoreFixture.PASSWORD))
+        .isInstanceOf(SigningException.class)
+        .hasMessageEndingWith(": keystore password was incorrect");
+  }
+
   /**
    * The legacy keystore was exported by OpenSSL with pbeWithSHAAnd3-KeyTripleDES-CBC for the key,
    * pbeWithSHAAnd40BitRC2-CBC for the certificate and a SHA-1 MAC, as older exports are: the JDK

@@ -253,8 +253,7 @@ func Decode(data, password []byte) (*Store, error) {
 	if _, err := asn1.Unmarshal(p.AuthSafe.Content.Bytes, &authSafe); err != nil {
 		return nil, formatError(err, "the authenticated safe is not an OCTET STRING")
 	}
-	hasMac := len(p.MacData.Mac.Digest) > 0
-	if hasMac {
+	if len(p.MacData.Mac.Digest) > 0 {
 		if err := verifyMac(&p.MacData, authSafe, password); err != nil {
 			return nil, err
 		}
@@ -281,7 +280,6 @@ func Decode(data, password []byte) (*Store, error) {
 				ed.EncryptedContentInfo.EncryptedContent, password)
 			if err != nil {
 				if errors.Is(err, ErrUnrecoverableKey) {
-					// No MAC to have caught it: the store's password is wrong.
 					return nil, ErrIncorrectPassword
 				}
 				return nil, err
@@ -292,9 +290,9 @@ func Decode(data, password []byte) (*Store, error) {
 		}
 		found, err := safeBags(safe, 0)
 		if err != nil {
-			if decrypted && !hasMac {
-				// A wrong password that happens to unpad (one time in 256 for CBC) decrypts to garbage; the JDK
-				// calls that an incorrect password too.
+			if decrypted {
+				// A wrong password that unpads (one time in 256 for CBC) decrypts to garbage, and the JDK calls
+				// any failure to decrypt or read encrypted contents an incorrect password, under a MAC or not.
 				return nil, ErrIncorrectPassword
 			}
 			return nil, err

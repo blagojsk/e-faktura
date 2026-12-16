@@ -23,6 +23,15 @@ Where they differ on purpose, it is recorded here and nowhere else.
   write (PBES2 with PBKDF2 and AES-CBC or DES-EDE3-CBC, and the legacy 3DES and RC2-40 exports) and decrypts a key
   only under the password it is asked with. Java has no runtime dependency.
 
+## PKCS#12 contents that do not read
+
+The JDK calls any failure while it decrypts or reads an encrypted SafeContents "keystore password was incorrect",
+under a MAC or not, and Go does the same for contents that do not decrypt or are no SafeContents
+(`testdata/keystores/no-mac-wrong-password-unpads.p12`, `mac-contents-decrypt-to-garbage.p12`). Contents that are a
+SafeContents but hold a bag Go cannot read (a malformed certificate or secret bag, a friendlyName that is not a
+BMPString) stay a format error in Go, which reads the bags only after it has decrypted every ContentInfo; a wrong
+password does not produce them in practice.
+
 ## PKCS#11 tokens and the Windows store
 
 What Java cannot do as Go does, because of the JDK's `KeyStore` API. Go's behaviour does not change; Java's follows

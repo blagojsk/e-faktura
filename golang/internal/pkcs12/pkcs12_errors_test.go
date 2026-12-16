@@ -378,17 +378,10 @@ func TestGo_aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectPassword(t *te
 	}
 }
 
-// With a MAC the password is known to be right, so contents that decrypt to garbage are a malformed store.
-func TestGo_contentsThatDecryptToGarbageUnderAVerifiedMacAreMalformed(t *testing.T) {
-	right := newPBES2(t, oidAES256CBC, oidHmacWithSHA256, password)
-	garbage := encryptedData{Version: 0, EncryptedContentInfo: encryptedContentInfo{ContentType: oidData,
-		ContentEncryptionAlgorithm: right.alg, EncryptedContent: right.seal([]byte{5})}}
-	data := protectedPfx(t, password, contentInfo{ContentType: oidEncryptedData, Content: ctx0(mm(t, garbage))})
+func TestGo_contentsThatDecryptToGarbageAreAnIncorrectPasswordEvenUnderAVerifiedMac(t *testing.T) {
+	_, err := Decode(fixture(t, "mac-contents-decrypt-to-garbage.p12"), password)
 
-	_, err := Decode(data, password)
-
-	var formatErr *FormatError
-	if !errors.As(err, &formatErr) || !strings.Contains(err.Error(), "SafeContents is malformed") {
+	if !errors.Is(err, ErrIncorrectPassword) {
 		t.Fatalf("got %v", err)
 	}
 }
