@@ -1,0 +1,6 @@
+# gofmt wants LF; core.autocrlf would otherwise give a Windows checkout CRLF and gofmt -l would list every file.
+*.go text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+# A shell script run by bash on any runner.
+*.sh text eol=lf

@@ -1,0 +1,282 @@
+name: Release
+
+# A merge into master cuts a release for each language whose commits call for one: `next-version.sh --at "$GITHUB_SHA"
+# --push` works the version out from the conventional commits under java/ (vX.Y.Z) and under golang/ (golang/vX.Y.Z)
+# since each one's last tag, and tags the merge with the workflow's own token (a tag pushed that way starts no
+# workflow, so this run builds it). A merge of only ci, docs, chore, test, style or build commits makes no release. A
+# tag pushed by hand on master starts the same build: each language's first release, and a merge whose run could not
+# tag. It runs no tests, as ./gate.sh ran every gate before the merge. A failed run is re-run; a fix is a new version.
+# A language with no tag yet is skipped on a merge (release-tag.sh), so the repository is pushed without tags and each
+# language's first release is the tag its maintainer pushes.
+on:
+  push:
+    branches: [master]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+', 'golang/v[0-9]+.[0-9]+.[0-9]+']
+
+# One group for every run, so two merges never compute one version. A running run is never cancelled, but GitHub keeps
+# one pending run per group and replaces it when the next push queues. A merge whose queued run a later merge replaced
+# ships in that later version; only a hand-pushed tag whose queued run was replaced, or a merge run replaced by a tag
+# run, needs its run re-run: release-tag.sh builds a tag that has no release yet.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  java-tag:
+    name: Which Java version?
+    # Only the library's own repository releases; a fork or an old copy of the history never tags or publishes.
+    if: github.repository == 'blagojsk/e-faktura'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # push the tag
+    outputs:
+      action: ${{ steps.tag.outputs.action }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # next-version.sh pushes the tag with this token.
+          persist-credentials: true
+
+      - name: Tag the merge, or check the pushed tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          PREFIX: v
+          TAG_PATH: java
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          decision=$(.github/scripts/release-tag.sh)
+          case "$decision" in
+            skip)
+              echo "No Java release for this push."
+              echo "action=skip" >> "$GITHUB_OUTPUT"
+              ;;
+            "build v"*)
+              echo "action=build" >> "$GITHUB_OUTPUT"
+              echo "tag=${decision#build }" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Unexpected decision '$decision'."
+              exit 1
+              ;;
+          esac
+
+  go-tag:
+    name: Which Go version?
+    # Only the library's own repository releases; a fork or an old copy of the history never tags or publishes.
+    if: github.repository == 'blagojsk/e-faktura'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # push the tag
+    outputs:
+      action: ${{ steps.tag.outputs.action }}
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # next-version.sh pushes the tag with this token.
+          persist-credentials: true
+
+      - name: Tag the merge, or check the pushed tag
+        id: tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          PREFIX: golang/v
+          TAG_PATH: golang
+        run: |
+          set -euo pipefail
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          decision=$(.github/scripts/release-tag.sh)
+          case "$decision" in
+            skip)
+              echo "No Go release for this push."
+              echo "action=skip" >> "$GITHUB_OUTPUT"
+              ;;
+            "build golang/v"*)
+              echo "action=build" >> "$GITHUB_OUTPUT"
+              echo "tag=${decision#build }" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "::error::Unexpected decision '$decision'."
+              exit 1
+              ;;
+          esac
+
+  java:
+    name: Release the Java library
+    needs: java-tag
+    if: needs.java-tag.outputs.action == 'build'
+    runs-on: ubuntu-latest
+    # Above Central's publish wait (waitMaxTime, 30 min, in java/pom.xml), so the job is never killed mid-publish;
+    # .github/scripts/check-release-timeout.sh holds the two apart.
+    timeout-minutes: 45
+    permissions:
+      contents: write   # create the GitHub Release
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tag, not github.ref: on a merge the run's ref is master, whose tip may be newer than the tag.
+          ref: refs/tags/${{ needs.java-tag.outputs.tag }}
+          # The whole history, for the release notes' log since the previous tag.
+          fetch-depth: 0
+
+      - name: Which version, and which one came before?
+        id: version
+        env:
+          TAG: ${{ needs.java-tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          previous=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "${TAG}^" 2>/dev/null || true)
+          { echo "version=${TAG#v}"; echo "previous=$previous"; } >> "$GITHUB_OUTPUT"
+
+      # Writes ~/.m2/settings.xml with a `central` server whose credentials are read from the two env vars below, and
+      # imports the signing key into a temporary keyring. The repository secrets MAVEN_CENTRAL_USERNAME and
+      # MAVEN_CENTRAL_PASSWORD are a Central Portal user token; MAVEN_GPG_PRIVATE_KEY is an armored private key
+      # whose public key is on a public keyserver, and MAVEN_GPG_PASSPHRASE its passphrase.
+      - name: Setup JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+          server-id: central
+          server-username-env-var: MAVEN_CENTRAL_USERNAME
+          server-password-env-var: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase-env-var: MAVEN_GPG_PASSPHRASE
+
+      # The version is stamped into the build, never committed: pom.xml stays on a SNAPSHOT and the tag is the one
+      # source of truth. Tests, spotless and the JaCoCo floors ran in ./gate.sh before the merge and are skipped here.
+      # Central refuses to publish a version twice, so a version already on Maven Central is not deployed again: a
+      # re-run after a failed release step completes the release instead. A version Central has but has not synced to
+      # repo1 yet fails the deploy; re-run once it shows. A broken release needs the next version: a releasable
+      # commit under java/, or a Release-As: vX.Y.Z footer on a commit under java/.
+      - name: Set the release version and publish to Maven Central
+        working-directory: java
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          pom="https://repo1.maven.org/maven2/net/simonovski/e-faktura/${VERSION}/e-faktura-${VERSION}.pom"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "$pom")
+          case "$status" in
+            200)
+              echo "net.simonovski:e-faktura:${VERSION} is on Maven Central already; not publishing it again."
+              exit 0
+              ;;
+            404) ;;
+            *)
+              echo "::error::Maven Central answered HTTP ${status} for ${pom}."
+              exit 1
+              ;;
+          esac
+          ./mvnw --batch-mode org.codehaus.mojo:versions-maven-plugin:2.25.2:set \
+            -DnewVersion="$VERSION" -DgenerateBackupPoms=false
+          ./mvnw --batch-mode -Prelease -DskipTests -Dspotless.check.skip=true -Djacoco.skip=true deploy
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.java-tag.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          notes=$(mktemp)
+          {
+            echo "Built from \`$(git rev-parse --short HEAD)\`, after every gate ran locally (./gate.sh)."
+            echo "This workflow runs no tests."
+            echo
+            echo "Maven: \`net.simonovski:e-faktura:${VERSION}\` on Maven Central."
+            echo
+            if [ -n "${PREVIOUS:-}" ]; then
+              echo "### Changes since ${PREVIOUS}"
+              git log --format='- %s' "${PREVIOUS}..HEAD" -- java
+            else
+              echo "First Java release."
+            fi
+          } > "$notes"
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file "$notes" \
+            --verify-tag
+
+  go:
+    name: Release the Go module
+    needs: go-tag
+    if: needs.go-tag.outputs.action == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write   # create the GitHub Release
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tag, not github.ref: on a merge the run's ref is master, whose tip may be newer than the tag.
+          ref: refs/tags/${{ needs.go-tag.outputs.tag }}
+          # The whole history, for the release notes' log since the previous tag.
+          fetch-depth: 0
+
+      - name: Which version, and which one came before?
+        id: version
+        env:
+          TAG: ${{ needs.go-tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          previous=$(git describe --tags --abbrev=0 --match 'golang/v[0-9]*' "${TAG}^" 2>/dev/null || true)
+          { echo "version=${TAG#golang/v}"; echo "previous=$previous"; } >> "$GITHUB_OUTPUT"
+
+      # The tag itself is what `go get` resolves; the release only announces it.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.go-tag.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          notes=$(mktemp)
+          module=github.com/blagojsk/e-faktura/golang
+          {
+            echo "Built from \`$(git rev-parse --short HEAD)\`, after every gate ran locally (./gate.sh); this" \
+              "workflow runs no tests."
+            echo
+            echo "Go module \`${module}\`: \`go get ${module}@v${VERSION}\`."
+            echo
+            if [ -n "${PREVIOUS:-}" ]; then
+              echo "### Changes since ${PREVIOUS}"
+              git log --format='- %s' "${PREVIOUS}..HEAD"
+            else
+              echo "First Go release."
+            fi
+          } > "$notes"
+          gh release create "$TAG" \
+            --title "$TAG" \
+            --notes-file "$notes" \
+            --verify-tag

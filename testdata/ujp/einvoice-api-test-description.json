@@ -1,0 +1,729 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "einvoice_api test description",
+    "version": "test",
+    "description": "A synthetic description written for this library's tests: only the operations and schemas the client uses. It is not UJP's published document."
+  },
+  "servers": [
+    {
+      "url": "https://gateway.test/einvoice_api"
+    }
+  ],
+  "paths": {
+    "/api/v1/server-time": {
+      "get": {
+        "operationId": "getServerTime",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerTimeResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/sales-invoice/current-status": {
+      "post": {
+        "operationId": "salesInvoiceCurrentStatus",
+        "parameters": [
+          {
+            "name": "X-EDB",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-EUJP-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-SERIAL-NUMBER",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSignedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentCurrentStatusResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorStatusBean"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorStatusBean"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/sales-invoice/status": {
+      "post": {
+        "operationId": "salesInvoiceStatusHistory",
+        "parameters": [
+          {
+            "name": "X-EDB",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-EUJP-ID",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-SERIAL-NUMBER",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceSignedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentStatusChangesResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GenericAPIResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ServerTimeResponse": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorStatusBean": {
+        "type": "object",
+        "properties": {
+          "errorCode": {
+            "type": "string",
+            "enum": [
+              "E1000",
+              "E1001",
+              "E1002",
+              "E1004",
+              "E1006",
+              "E1009",
+              "E1010",
+              "E1011",
+              "E1012",
+              "E1013",
+              "E1014",
+              "E1015",
+              "E1016",
+              "E1017",
+              "E1018",
+              "E1019",
+              "E1020",
+              "E1021",
+              "E1022",
+              "E1023",
+              "E1024",
+              "E4000",
+              "E4001",
+              "E4002",
+              "E4003",
+              "E4004",
+              "E4005",
+              "E4007",
+              "E4008",
+              "E4009",
+              "E4010",
+              "E4011",
+              "E4012",
+              "E4013",
+              "E4014",
+              "E4015",
+              "E4016",
+              "E4023",
+              "E4025",
+              "E5000",
+              "E5001",
+              "E5002",
+              "E5003",
+              "E5004",
+              "E5005",
+              "E5006",
+              "E5007",
+              "E5008",
+              "E5011",
+              "E5014",
+              "E5015",
+              "E5016",
+              "E5017",
+              "E5018",
+              "E5019"
+            ]
+          },
+          "errorMessage": {
+            "type": "string"
+          },
+          "errorPropertyMap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "GenericAPIResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdDate": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-05T12:00:00"
+          },
+          "errorStatus": {
+            "$ref": "#/components/schemas/ErrorStatusBean"
+          }
+        }
+      },
+      "DocumentCurrentStatusResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdDate": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-05T12:00:00"
+          },
+          "errorStatus": {
+            "$ref": "#/components/schemas/ErrorStatusBean"
+          },
+          "docStatus": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          }
+        }
+      },
+      "DocumentStatusChangesResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdDate": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-01-05T12:00:00"
+          },
+          "errorStatus": {
+            "$ref": "#/components/schemas/ErrorStatusBean"
+          },
+          "statusHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentStatusChange"
+            }
+          }
+        }
+      },
+      "InvoiceSignedRequest": {
+        "type": "object",
+        "required": [
+          "jws"
+        ],
+        "properties": {
+          "jws": {
+            "type": "string"
+          }
+        }
+      },
+      "InvoiceStatus": {
+        "type": "object",
+        "properties": {
+          "euid": {
+            "type": "string",
+            "example": "01a00000-0000-7000-8000-00000000000a"
+          },
+          "statusCode": {
+            "type": "string",
+            "example": "03"
+          },
+          "statusName": {
+            "type": "string",
+            "example": "Прифатена"
+          },
+          "docNumber": {
+            "type": "string",
+            "example": "100-1001/2026"
+          },
+          "docDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-02"
+          },
+          "docDeliveryDate": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-03-03"
+          },
+          "docNetAmount": {
+            "type": "number",
+            "example": 1000.5
+          },
+          "docVatAmount": {
+            "type": "number",
+            "example": 180.09
+          },
+          "docGrossAmountR": {
+            "type": "number",
+            "example": 1181
+          },
+          "docAvansAmount": {
+            "type": "number",
+            "example": 200
+          },
+          "docFinalAmount": {
+            "type": "number",
+            "example": 981
+          },
+          "sellerTin": {
+            "type": "string",
+            "example": "4030026123456"
+          },
+          "buyerTin": {
+            "type": "string",
+            "example": "4030026123457"
+          },
+          "senderTin": {
+            "type": "string",
+            "example": "4030026123458"
+          },
+          "receiverTin": {
+            "type": "string",
+            "example": "4030026123459"
+          },
+          "docType": {
+            "type": "string"
+          },
+          "docTypeName": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "cancelComment": {
+            "type": "string"
+          },
+          "voidComment": {
+            "type": "string"
+          },
+          "voidReason": {
+            "type": "string"
+          },
+          "voidReasonCode": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string"
+          },
+          "rejectReasonCode": {
+            "type": "string"
+          },
+          "correctionReasonComment": {
+            "type": "string"
+          },
+          "correctionReason": {
+            "type": "string"
+          },
+          "correctionReasonCode": {
+            "type": "string"
+          }
+        }
+      },
+      "DocumentStatusChange": {
+        "type": "object",
+        "properties": {
+          "euid": {
+            "type": "string",
+            "example": "01a00000-0000-7000-8000-00000000000b"
+          },
+          "oldStatus": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "newStatus": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-03-04T09:15:30"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "cancelComment": {
+            "type": "string",
+            "example": "Пример"
+          },
+          "voidComment": {
+            "type": "string",
+            "example": "Пример"
+          },
+          "voidReasonCode": {
+            "type": "string"
+          },
+          "voidReason": {
+            "type": "string",
+            "example": "Пример"
+          },
+          "rejectReasonCode": {
+            "type": "string"
+          },
+          "rejectReason": {
+            "type": "string",
+            "example": "Пример"
+          }
+        }
+      },
+      "DocumentStatus": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "01"
+          },
+          "name": {
+            "type": "string",
+            "example": "Нов статус"
+          }
+        }
+      }
+    }
+  }
+}

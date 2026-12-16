@@ -1,0 +1,12 @@
+accept MKD
+accept EUR
+accept USD
+refuse XXY
+refuse ZZZ
+refuse AAA
+refuse eur
+refuse EU
+refuse EURO
+refuse E1R
+refuse E"R
+refuse E\R

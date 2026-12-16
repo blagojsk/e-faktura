@@ -1,0 +1,10 @@
+.idea/
+*.iml
+*.iws
+.vscode/
+.DS_Store
+*.log
+.claude/worktrees/
+target/
+java/.mvn/wrapper/maven-wrapper.jar
+logs/
