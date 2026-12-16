@@ -61,4 +61,5 @@ Each language is versioned on its own from the conventional commits that touch i
 first tag; the first tag of each is pushed by hand, so the repository is pushed without tags. Maven Central refuses to
 overwrite a version, so the workflow skips the deploy of a version that is already on Central and only cuts the GitHub
 release (the safe re-run). A broken release needs the next version: a releasable commit under `java/`, or a `Release-As:
-vX.Y.Z` footer on a commit under `java/` (`golang/vX.Y.Z` under `golang/`).
+vX.Y.Z` footer on a commit under `java/` (`golang/vX.Y.Z` under `golang/`). Only `blagojsk/e-faktura` tags or
+publishes: the workflow's jobs and `release-tag.sh` both check the repository's name.

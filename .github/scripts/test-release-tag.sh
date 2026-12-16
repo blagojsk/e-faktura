@@ -9,6 +9,7 @@ pass=0
 fail=0
 prefix=""
 tpath=""
+repo=blagojsk/e-faktura
 
 # The fakes answer only the call the script must make, so a dropped flag fails every case that expects success.
 fake_next() {
@@ -45,7 +46,7 @@ fake_git() {
 # An optional fifth argument is text the error must carry, so a message that sends the operator astray fails.
 check() {
   local name=$1 ref=$2 want_out=$3 want_rc=$4 want_err=${5:-} out rc=0
-  out=$(EVENT_NAME=push REF_NAME="$ref" SHA=abc123 PREFIX="$prefix" TAG_PATH="$tpath" \
+  out=$(GH_REPO="$repo" EVENT_NAME=push REF_NAME="$ref" SHA=abc123 PREFIX="$prefix" TAG_PATH="$tpath" \
     NEXT_VERSION="$work/next" GH="$work/gh" GIT="$work/git" "$script" 2> "$work/err") || rc=$?
   [ "$rc" = 0 ] || rc=1
   local err_ok=yes
@@ -119,6 +120,17 @@ suite() {
   fake_gh "$unreleased"
   check "a branch that is not master fails" topic "" 1 "neither master"
   check "a tag that is not a version fails on push" "${prefix}1.3" "" 1 "neither master"
+
+  # Outside blagojsk/e-faktura nothing is asked and nothing is tagged, on a merge or on a tag push.
+  echo "${prefix}1.2.0" > "$work/tags"
+  fake_next 'echo "next-version must not run" >&2; exit 9'
+  fake_git 'echo "git must not be asked" >&2; exit 9'
+  fake_gh 'echo "gh must not be asked" >&2; exit 9'
+  for repo in old-owner/e-faktura someone/e-faktura blagojsk/e-faktura-fork ""; do
+    check "a merge in '$repo' is skipped" master skip 0 "releases nothing"
+    check "a tag push in '$repo' is skipped" "$tag" skip 0 "releases nothing"
+  done
+  repo=blagojsk/e-faktura
 
   local saved=$prefix
   for prefix in x v1 golang/ ""; do

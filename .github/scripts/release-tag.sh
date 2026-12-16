@@ -2,6 +2,8 @@
 # What release.yml does for one language on this push, on stdout: `build <tag>` or `skip`; any failure exits non-zero.
 #   EVENT_NAME  github.event_name; REF_NAME  the branch or tag pushed; SHA  the pushed commit.
 #   PREFIX      the language's tag prefix, `v` (Java) or `golang/v` (Go); TAG_PATH  its directory, `java` or `golang`.
+#   GH_REPO     owner/name of the repository; anything but blagojsk/e-faktura is a skip, so a fork or an old copy of
+#               the history never tags or releases.
 # A push to master tags the commit through next-version.sh (exit 3 means nothing new to tag), once the prefix has a
 # tag: until then it is skipped, so the first release is a tag pushed by hand. A hand-pushed tag of this prefix must be
 # on master and not yet released, and a tag of the other prefix is that language's own run.
@@ -45,6 +47,12 @@ case "${EVENT_NAME:?}" in
   *) fail "Unexpected event ${EVENT_NAME}." ;;
 esac
 ref="${REF_NAME:?}"
+
+if [ "${GH_REPO:-}" != blagojsk/e-faktura ]; then
+  echo "${GH_REPO:-This repository} is not blagojsk/e-faktura: it releases nothing." >&2
+  echo skip
+  exit 0
+fi
 
 if [ "$ref" = master ]; then
   tags=$("$git" tag --list "${prefix}[0-9]*")

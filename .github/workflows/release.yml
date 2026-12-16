@@ -27,7 +27,7 @@ permissions:
 jobs:
   java-tag:
     name: Which Java version?
-    # Only the library's own repository releases; a fork or an old copy of the history never tags or publishes.
+    # Only the library's own repository releases: this condition and release-tag.sh both check its name.
     if: github.repository == 'blagojsk/e-faktura'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -76,7 +76,7 @@ jobs:
 
   go-tag:
     name: Which Go version?
-    # Only the library's own repository releases; a fork or an old copy of the history never tags or publishes.
+    # Only the library's own repository releases: this condition and release-tag.sh both check its name.
     if: github.repository == 'blagojsk/e-faktura'
     runs-on: ubuntu-latest
     timeout-minutes: 5
