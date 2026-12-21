@@ -265,6 +265,7 @@ func Decode(data, password []byte) (*Store, error) {
 	var bags []safeBag
 	for _, ci := range contents {
 		var safe []byte
+		decrypted := false
 		switch {
 		case ci.ContentType.Equal(oidData):
 			if _, err := asn1.Unmarshal(ci.Content.Bytes, &safe); err != nil {
@@ -279,16 +280,21 @@ func Decode(data, password []byte) (*Store, error) {
 				ed.EncryptedContentInfo.EncryptedContent, password)
 			if err != nil {
 				if errors.Is(err, ErrUnrecoverableKey) {
-					// No MAC to have caught it: the store's password is wrong.
 					return nil, ErrIncorrectPassword
 				}
 				return nil, err
 			}
+			decrypted = true
 		default:
 			return nil, formatError(nil, "content type %s is not supported", ci.ContentType)
 		}
 		found, err := safeBags(safe, 0)
 		if err != nil {
+			if decrypted {
+				// A wrong password that unpads (one time in 256 for CBC) decrypts to garbage, and the JDK calls
+				// any failure to decrypt or read encrypted contents an incorrect password, under a MAC or not.
+				return nil, ErrIncorrectPassword
+			}
 			return nil, err
 		}
 		bags = append(bags, found...)
