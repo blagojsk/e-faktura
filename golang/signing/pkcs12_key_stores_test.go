@@ -5,6 +5,7 @@ import (
 	"crypto/rsa"
 	"crypto/x509"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 )
@@ -258,6 +259,37 @@ func TestGo_aMissingFileIsAnUnreadableStoreForTheAliasAddressedMethods(t *testin
 	}
 	if _, err := LoadPkcs12CertificateChain(path, fixturePassword(), "a"); !errors.Is(err, ErrKeyStoreUnreadable) {
 		t.Fatalf("chain: %v", err)
+	}
+}
+
+// The store has no MAC, and the wrong password "another" happens to unpad its encrypted certificates (one time in
+// 256 for CBC): the JDK still calls that an incorrect password.
+func TestPkcs12KeyStores_aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectPassword(t *testing.T) {
+	store, err := os.ReadFile(keystorePath("no-mac-wrong-password-unpads.p12"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = LoadPkcs12(store, []byte("another"))
+	if err == nil || !strings.HasSuffix(err.Error(), ": keystore password was incorrect") {
+		t.Fatalf("wrong password: %v", err)
+	}
+	_, err = LoadPkcs12(store, fixturePassword())
+	if err == nil || err.Error() != "Expected exactly one private key entry in the PKCS#12 keystore, found 0: []" {
+		t.Fatalf("right password: %v", err)
+	}
+}
+
+// With a verified MAC, contents that decrypt to garbage are still, as the JDK says, an incorrect password.
+func TestPkcs12KeyStores_contentsThatDecryptToGarbageUnderAMacAreAnIncorrectPassword(t *testing.T) {
+	store, err := os.ReadFile(keystorePath("mac-contents-decrypt-to-garbage.p12"))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	_, err = LoadPkcs12(store, fixturePassword())
+	if err == nil || !strings.HasSuffix(err.Error(), ": keystore password was incorrect") {
+		t.Fatalf("got %v", err)
 	}
 }
 

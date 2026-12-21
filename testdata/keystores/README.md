@@ -12,3 +12,9 @@ tests on purpose (`changeit`; one key is under `a-different-password`). Never us
   `certificate-only`) are derived from the first key by the Java suite:
   `./mvnw -Dtest=SharedFixturesTest -Dfixtures.regenerate=true test`, which also rewrites `../cross/java-signed.jws`;
   `go test ./signing -run CrossFixtures -update` rewrites `../cross/go-signed.jws`.
+- `no-mac-wrong-password-unpads.p12` and `mac-contents-decrypt-to-garbage.p12` are built by the Go suite, from
+  `golang/`: `go test ./internal/pkcs12 -run BuiltKeystores -update`. The first holds one certificate (alias
+  `no-mac-certificate`, `CN=No MAC Test`, a throwaway P-256 key drawn at random, so each rebuild differs) under PBES2
+  AES-256-CBC with password `changeit` and no MAC, chosen so that the wrong password `another` still unpads its
+  contents. The second has a MAC under `changeit` over contents that decrypt to a byte that is no SafeContents. The
+  JDK calls both an incorrect password, and both suites check that they do too.

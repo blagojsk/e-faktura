@@ -363,6 +363,29 @@ func TestGo_aWrongPasswordWithoutAMacIsAnIncorrectPasswordWhenTheCertificatesWil
 	}
 }
 
+func TestGo_aWrongPasswordThatUnpadsAStoreWithoutAMacIsAnIncorrectPassword(t *testing.T) {
+	data := fixture(t, "no-mac-wrong-password-unpads.p12")
+
+	if _, err := Decode(data, []byte("another")); !errors.Is(err, ErrIncorrectPassword) {
+		t.Fatalf("wrong password: %v", err)
+	}
+	store, err := Decode(data, password)
+	if err != nil {
+		t.Fatalf("right password: %v", err)
+	}
+	if got := store.Aliases(); len(got) != 1 || got[0] != "no-mac-certificate" {
+		t.Fatalf("aliases %v", got)
+	}
+}
+
+func TestGo_contentsThatDecryptToGarbageAreAnIncorrectPasswordEvenUnderAVerifiedMac(t *testing.T) {
+	_, err := Decode(fixture(t, "mac-contents-decrypt-to-garbage.p12"), password)
+
+	if !errors.Is(err, ErrIncorrectPassword) {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestGo_theOuterStructureIsCheckedPartByPart(t *testing.T) {
 	good := authSafeOf(t, safeInfo(t))
 	notAnOctetString := contentInfo{ContentType: oidData, Content: ctx0(mm(t, 5))}
