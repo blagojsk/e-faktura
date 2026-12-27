@@ -3,12 +3,14 @@
 ## Every check runs locally
 
 - **GitHub runs no quality check, only its own security checks**: code scanning, secret scanning, and
-  `dependency-review.yml`, which fails a pull request that brings in a package with a known vulnerability; it sees the
-  packages a file here names, not what a Java one brings along. A pull request merges only once they pass too.
-  Dependency review follows GitHub's list of known vulnerabilities, so it may fail with no change of ours: then the
-  package is updated, or the approver names the finding and accepts it. The only other workflow is the release
-  (`release.yml`), on a push to master or a version tag. Tests, linters, type checks and scans run in the one gate
-  command, `./gate.sh`.
+  `dependency-review.yml`, which fails a pull request that brings in a package with a known vulnerability. It sees only
+  a version that a `pom.xml`, `go.mod` or workflow file states for the package itself: not what a Java package brings
+  along, not a version that comes from an imported BOM, and not the tools `gate.sh` pins. A pull request merges only
+  once they have passed too: whoever asks for the green light reads them first, at that commit, and names any that
+  failed or still runs. Dependency review follows GitHub's list of known vulnerabilities, so it may fail with no change
+  of ours: then the package is updated, or the approver names the finding and accepts it. The only other workflow is the
+  release (`release.yml`), on a push to master or a version tag. Tests, linters, type checks and scans run in the one
+  gate command, `./gate.sh`.
 - **The quick part runs on its own** (`./gate.sh --quick`): gofmt, vet, staticcheck, spotless, shellcheck and
   actionlint, the release-decision tests (`.github/scripts/test-release-tag.sh`), the check that the Java release job
   outlives Central's publish wait (`.github/scripts/check-release-timeout.sh`, with its test), the tests of the gate's
@@ -31,6 +33,8 @@
   secret, in a log, a commit or a message.
 - GitHub opens a pull request itself for a package with a known vulnerability and a fixed version, and for nothing else.
   It goes through the gate and the approver like any other. Every other dependency is bumped by hand, through the gate.
+  As a `build` commit it releases nothing, so it ships with the next release; when the users of the library cannot wait
+  for that, it gets a `fix(java)` or `fix(golang)` commit.
 
 ## Branches and pull requests
 
