@@ -2,8 +2,13 @@
 
 ## Every check runs locally
 
-- **GitHub runs no quality check.** The only workflow is the release (`release.yml`), on a push to master or a
-  version tag. Tests, linters, type checks and scans run in the one gate command, `./gate.sh`.
+- **GitHub runs no quality check, only its own security checks**: code scanning, secret scanning, and
+  `dependency-review.yml`, which fails a pull request that brings in a package with a known vulnerability; it sees the
+  packages a file here names, not what a Java one brings along. A pull request merges only once they pass too.
+  Dependency review follows GitHub's list of known vulnerabilities, so it may fail with no change of ours: then the
+  package is updated, or the approver names the finding and accepts it. The only other workflow is the release
+  (`release.yml`), on a push to master or a version tag. Tests, linters, type checks and scans run in the one gate
+  command, `./gate.sh`.
 - **The quick part runs on its own** (`./gate.sh --quick`): gofmt, vet, staticcheck, spotless, shellcheck and
   actionlint, the release-decision tests (`.github/scripts/test-release-tag.sh`), the check that the Java release job
   outlives Central's publish wait (`.github/scripts/check-release-timeout.sh`, with its test), the tests of the gate's
@@ -24,7 +29,8 @@
 - No AI attribution anywhere: no `Co-Authored-By` trailer, no generated-by line in a commit, pull request or file.
 - Never commit personal data, a database dump, an `.env` file, a credential or a real certificate. Never print a
   secret, in a log, a commit or a message.
-- No Dependabot or other bot that opens pull requests; dependencies are bumped by hand, through the gate.
+- GitHub opens a pull request itself for a package with a known vulnerability and a fixed version, and for nothing else.
+  It goes through the gate and the approver like any other. Every other dependency is bumped by hand, through the gate.
 
 ## Branches and pull requests
 
