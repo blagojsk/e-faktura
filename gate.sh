@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Every gate, as nothing runs on GitHub but the release:
+# Every gate, as GitHub runs only the release and its own security checks:
 #   mkdir -p logs && ./gate.sh > logs/check.log 2>&1
 set -euo pipefail
 
