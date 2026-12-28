@@ -45,7 +45,8 @@
 - Every pull request gets an independent review before it merges: never by the change's author, each finding
   validated against the code before it is fixed or rejected, and a confirm round on the fixes.
 - A branch merges into master only on the maintainer's explicit approval for that branch at that commit, after its gate
-  and GitHub's security checks passed there and its review is addressed. The merge is the pull request's merge commit.
+  passed there, its review is addressed, and GitHub's security checks passed or the approver accepted, by name, what
+  they found. The merge is the pull request's merge commit.
 - Lines are at most 120 characters in every file no formatter owns. Comments only when necessary: a non-obvious why,
   an invariant, a workaround.
 
